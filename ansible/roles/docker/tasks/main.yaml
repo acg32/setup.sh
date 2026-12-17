@@ -1,4 +1,9 @@
 ---
+- name: Resolve Docker repository architecture
+  ansible.builtin.set_fact:
+    docker_arch: "{{ docker_arch_map[ansible_architecture] | default('amd64') }}"
+    docker_gpu: "{{ nvidia.enable | default(false) | bool }}"
+
 - name: Ensure keyrings directory exists
   become: true
   ansible.builtin.file:
@@ -29,8 +34,37 @@
     signed_by: /etc/apt/keyrings/docker.asc
     suites: ["{{ ansible_distribution_release | lower }}"]
     components: [stable]
-    architectures: [amd64]
+    architectures: ["{{ docker_arch }}"]
     state: present
+  register: docker_repo
+
+- name: Import NVIDIA Container Toolkit GPG key
+  become: true
+  ansible.builtin.get_url:
+    url: https://nvidia.github.io/libnvidia-container/gpgkey
+    dest: /etc/apt/keyrings/nvidia-container-toolkit.asc
+    mode: '0644'
+  when: docker_gpu
+
+- name: Add NVIDIA Container Toolkit repository
+  become: true
+  ansible.builtin.deb822_repository:
+    name: nvidia-container-toolkit
+    types: [deb]
+    uris: "https://nvidia.github.io/libnvidia-container/stable/deb/{{ docker_arch }}"
+    signed_by: /etc/apt/keyrings/nvidia-container-toolkit.asc
+    suites: ["/"]
+    state: present
+  register: nvidia_ctk_repo
+  when: docker_gpu
+
+# cache_valid_time is time-based only, so a just-added repository needs an
+# explicit refresh.
+- name: Refresh apt cache for new repositories
+  become: true
+  ansible.builtin.apt:
+    update_cache: true
+  when: docker_repo is changed or nvidia_ctk_repo is changed
 
 - name: Install Docker tools
   become: true
@@ -45,15 +79,22 @@
     update_cache: true
     cache_valid_time: 3600
 
+- name: Install NVIDIA Container Toolkit
+  become: true
+  ansible.builtin.apt:
+    name: nvidia-container-toolkit
+    state: present
+  when: docker_gpu
+
 - name: Create Docker group
   ansible.builtin.group:
     name: docker
     state: present
 
-- name: Add current user to the Docker group
+- name: Add user to the Docker group
   become: true
   ansible.builtin.user:
-    name: "{{ ansible_user_id }}"
+    name: "{{ user }}"
     groups: docker
     append: true
 
@@ -76,7 +117,10 @@
 - name: Configure Docker daemon.json
   become: true
   ansible.builtin.copy:
-    src: daemon.json
+    content: >-
+      {{ docker_daemon_config
+         | combine(docker_nvidia_daemon_config if docker_gpu else {})
+         | to_nice_json }}
     dest: /etc/docker/daemon.json
     mode: '0644'
   notify:

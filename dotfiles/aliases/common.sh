@@ -1,3 +1,4 @@
+# shellcheck shell=sh
 # Common aliases for all machines
 alias setup="cd ~/code/setup.sh"
 

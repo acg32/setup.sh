@@ -1,12 +1,13 @@
 ---
-neovim_release_url: "https://github.com/neovim/neovim/releases/download/stable/nvim-linux-x86_64.tar.gz"
-neovim_archive_path: "/tmp/nvim-linux-x86_64.tar.gz"
-neovim_install_dir: "/opt/nvim-linux-x86_64"
+neovim_version: "0.13.0"
 neovim_system_link: "/usr/local/bin/nvim"
 delta_version: "0.18.2"
 starship_version: "1.26.0"
 starship_install_dir: "/usr/local/bin"
 nodesource_major: "24"
+neovim_arch_map:
+  x86_64: x86_64
+  aarch64: arm64
 delta_arch_map:
   x86_64: amd64
   aarch64: arm64

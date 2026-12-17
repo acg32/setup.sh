@@ -15,6 +15,13 @@
     suites: ["{{ ansible_distribution_release | lower }}"]
     state: present
     enabled: true
+  register: libretro_repo
+
+- name: Refresh apt cache for new libretro repository
+  become: true
+  ansible.builtin.apt:
+    update_cache: true
+  when: libretro_repo is changed
 
 - name: Install retroarch
   become: true

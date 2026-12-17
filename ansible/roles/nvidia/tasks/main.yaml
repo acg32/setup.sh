@@ -9,6 +9,13 @@
     update_cache: true
     cache_valid_time: 3600
 
+- name: Read PRIME profile
+  become: true
+  ansible.builtin.command: prime-select query
+  register: prime_profile_current
+  changed_when: false
+
 - name: Set PRIME profile
   become: true
   ansible.builtin.command: prime-select "{{ nvidia.prime_profile | default('on-demand') }}"
+  when: prime_profile_current.stdout | trim != (nvidia.prime_profile | default('on-demand'))

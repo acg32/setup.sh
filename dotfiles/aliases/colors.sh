@@ -1,4 +1,6 @@
 #!/bin/bash
+# Palette is meant to be sourced; most names are unused here.
+# shellcheck disable=SC2034
 # Text colors and formats variables.
 # Run this script to display all variations in a table
 
@@ -89,13 +91,13 @@ function show_colors() {
         printf "%-10s" "$color"
         for format in "${FORMATS[@]}"; do
             c="$format$color"
-            printf "\t${!c}text$CLEAR"
+            printf '\t%b' "${!c}text$CLEAR"
             # printf "Text in %-12s: ${!c}my text$CLEAR \n" "$c"
         done
         echo
     done
 }
 
-if [ "$0" = "$BASH_SOURCE" ]; then
+if [ "$0" = "${BASH_SOURCE[0]}" ]; then
     show_colors
 fi

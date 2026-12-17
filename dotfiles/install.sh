@@ -5,17 +5,48 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 MODE="${1:-full}"
 OS_NAME="$(uname -s)"
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
-BIN_NAMES="git-fancy-log git-graph git-logall git-st"
+# shellcheck source=SCRIPTDIR/manifest.sh
+. "$ROOT/manifest.sh"
+
+backup() {
+    mv "$1" "${1}.bak.$(date +%Y%m%d%H%M%S)"
+}
 
 link_file() {
     src="$1"
     dest="$2"
 
     if [ -e "$dest" ] && [ ! -L "$dest" ]; then
-        mv "$dest" "${dest}.bak.$(date +%Y%m%d%H%M%S)"
+        backup "$dest"
     fi
     mkdir -p "$(dirname "$dest")"
     ln -sfn "$src" "$dest"
+}
+
+include_gitconfig() {
+    src="$1"
+    dest="$2"
+
+    # Older installs symlinked ~/.gitconfig into the repository.
+    if [ -L "$dest" ]; then
+        case "$(readlink "$dest")" in
+            "$ROOT"/*) rm "$dest" ;;
+            *) backup "$dest" ;;
+        esac
+    fi
+    if [ -f "$dest" ] && grep -qF "path = $src" "$dest"; then
+        return
+    fi
+
+    # Include first so settings already in (or later written to) the local
+    # file override the shared defaults.
+    tmp="$(mktemp "${dest}.XXXXXX")"
+    printf '[include]\n    path = %s\n' "$src" > "$tmp"
+    if [ -f "$dest" ]; then
+        cat "$dest" >> "$tmp"
+        backup "$dest"
+    fi
+    mv "$tmp" "$dest"
 }
 
 seed_gitconfig_local() {
@@ -54,70 +85,27 @@ prepare_local_bin() {
     fi
 }
 
-link_managed_bins() {
-    prepare_local_bin
-    for name in $BIN_NAMES; do
-        link_file "$ROOT/bin/$name" "$HOME/.local/bin/$name"
-    done
+entry() {
+    in_scopes "$1" "$SCOPES" || return 0
+    case "$2" in
+        link) link_file "$ROOT/$3" "$4" ;;
+        gitinclude) include_gitconfig "$ROOT/$3" "$4" ;;
+    esac
 }
 
-install_common() {
-    link_file "$ROOT/git/gitconfig" "$HOME/.gitconfig"
-    link_file "$ROOT/git/ignore" "$HOME/.config/git/ignore"
-    link_file "$ROOT/zsh/zshrc" "$HOME/.zshrc"
-    link_file "$ROOT/zshenv" "$HOME/.zshenv"
-    link_file "$ROOT/zsh/conf.d" "$CONFIG_HOME/zsh/conf.d"
-    mkdir -p "$CONFIG_HOME/zsh/local"
-    link_file "$ROOT/vim/vimrc" "$HOME/.vimrc"
-    link_file "$ROOT/vim/colors" "$HOME/.vim/colors"
-    link_managed_bins
-    link_file "$ROOT/shellcheckrc" "$HOME/.shellcheckrc"
-    link_file "$ROOT/inputrc" "$HOME/.inputrc"
-    link_file "$ROOT/editorconfig" "$HOME/.editorconfig"
-    seed_gitconfig_local
-}
+if ! SCOPES="$(manifest_scopes "$MODE")"; then
+    echo "Unknown mode: $MODE" >&2
+    echo "Usage: $0 [full|minimal|linux|macos]" >&2
+    exit 1
+fi
 
-install_full() {
-    link_file "$ROOT/tmux/tmux.conf" "$HOME/.tmux.conf"
-    link_file "$ROOT/nvim/init.lua" "$CONFIG_HOME/nvim/init.lua"
-    link_file "$ROOT/nvim/lua" "$CONFIG_HOME/nvim/lua"
-    link_file "$ROOT/starship/starship.toml" "$CONFIG_HOME/starship.toml"
-    link_file "$ROOT/starship/starship.vm.toml" "$CONFIG_HOME/starship.vm.toml"
-    link_file "$ROOT/ghostty/config.ghostty" "$CONFIG_HOME/ghostty/config.ghostty"
-    link_file "$ROOT/aliases" "$CONFIG_HOME/aliases"
-    link_file "$ROOT/btop/btop.conf" "$CONFIG_HOME/btop/btop.conf"
-    link_file "$ROOT/bat/config" "$CONFIG_HOME/bat/config"
-    link_file "$ROOT/rg/rg.conf" "$CONFIG_HOME/rg/rg.conf"
-    link_file "$ROOT/fd/ignore" "$CONFIG_HOME/fd/ignore"
-    link_file "$ROOT/less/lesskey" "$CONFIG_HOME/less/lesskey"
-    link_file "$ROOT/less/lesskey" "$HOME/.lesskey"
+prepare_local_bin
+mkdir -p "$CONFIG_HOME/zsh/local"
+manifest_entries
+seed_gitconfig_local
 
-    if command -v lesskey >/dev/null 2>&1; then
-        lesskey
-    fi
-}
-
-case "$MODE" in
-    minimal)
-        install_common
-        ;;
-    linux)
-        install_common
-        install_full
-        ;;
-    macos)
-        install_common
-        install_full
-        ;;
-    full)
-        install_common
-        install_full
-        ;;
-    *)
-        echo "Unknown mode: $MODE" >&2
-        echo "Usage: $0 [full|minimal|linux|macos]" >&2
-        exit 1
-        ;;
-esac
+if in_scopes full "$SCOPES" && command -v lesskey >/dev/null 2>&1; then
+    lesskey
+fi
 
 printf "Dotfiles installed (%s on %s)\n" "$MODE" "$OS_NAME"

@@ -5,26 +5,25 @@
   register: dconf_file
   become: false
 
-- name: Enable Ubuntu universe repository
+# Ubuntu 24.04 already enables universe in ubuntu.sources; this file only
+# duplicated those apt targets.
+- name: Remove duplicate universe source from older runs
   become: true
-  ansible.builtin.apt_repository:
-    repo: "deb http://archive.ubuntu.com/ubuntu {{ ansible_facts['distribution_release'] }} universe"
-    filename: ubuntu-universe
-    state: present
+  ansible.builtin.file:
+    path: /etc/apt/sources.list.d/ubuntu-universe.list
+    state: absent
 
-- name: Enable Ubuntu universe updates repository
+- name: Install GNOME themes and fonts (base)
   become: true
-  ansible.builtin.apt_repository:
-    repo: "deb http://archive.ubuntu.com/ubuntu {{ ansible_facts['distribution_release'] }}-updates universe"
-    filename: ubuntu-universe
+  ansible.builtin.apt:
+    name:
+      - dconf-cli
+      - fonts-firacode
+      - papirus-icon-theme
+      - bibata-cursor-theme
     state: present
-
-- name: Enable Ubuntu universe security repository
-  become: true
-  ansible.builtin.apt_repository:
-    repo: "deb http://archive.ubuntu.com/ubuntu {{ ansible_facts['distribution_release'] }}-security universe"
-    filename: ubuntu-universe
-    state: present
+    update_cache: true
+    cache_valid_time: 3600
 
 - name: Check dconf availability
   ansible.builtin.command: dconf --version
@@ -66,18 +65,6 @@
     - gnome_profile_uuid is defined
     - dconf_version.rc == 0
   become: false
-
-- name: Install GNOME themes and fonts (base)
-  become: true
-  ansible.builtin.apt:
-    name:
-      - dconf-cli
-      - fonts-firacode
-      - papirus-icon-theme
-      - bibata-cursor-theme
-    state: present
-    update_cache: true
-    cache_valid_time: 3600
 
 - name: Check Blur my Shell package availability
   ansible.builtin.command: apt-cache show gnome-shell-extension-blur-my-shell
@@ -158,15 +145,15 @@
 
 - name: Set icon theme
   ansible.builtin.command: gsettings set org.gnome.desktop.interface icon-theme 'Papirus'
-  when: ansible_env.DBUS_SESSION_BUS_ADDRESS is defined
+  when: lookup('ansible.builtin.env', 'DBUS_SESSION_BUS_ADDRESS') | length > 0
   become: false
 
 - name: Set cursor theme
   ansible.builtin.command: gsettings set org.gnome.desktop.interface cursor-theme 'Bibata-Modern-Ice'
-  when: ansible_env.DBUS_SESSION_BUS_ADDRESS is defined
+  when: lookup('ansible.builtin.env', 'DBUS_SESSION_BUS_ADDRESS') | length > 0
   become: false
 
 - name: Set cursor size
   ansible.builtin.command: gsettings set org.gnome.desktop.interface cursor-size 24
-  when: ansible_env.DBUS_SESSION_BUS_ADDRESS is defined
+  when: lookup('ansible.builtin.env', 'DBUS_SESSION_BUS_ADDRESS') | length > 0
   become: false

@@ -22,25 +22,26 @@
     path: /etc/apt/sources.list.d/ppa_neovim_ppa_stable_noble.list
     state: absent
 
-- name: Download Neovim stable release
-  become: true
-  ansible.builtin.get_url:
-    url: "{{ neovim_release_url }}"
-    dest: "{{ neovim_archive_path }}"
-    mode: "0644"
+- name: Resolve Neovim release
+  ansible.builtin.set_fact:
+    neovim_arch: "{{ neovim_arch_map[ansible_architecture] | default('x86_64') }}"
+    neovim_install_dir: "/opt/nvim-{{ neovim_version }}"
 
-- name: Remove old Neovim install
+- name: Create Neovim install directory
   become: true
   ansible.builtin.file:
     path: "{{ neovim_install_dir }}"
-    state: absent
+    state: directory
+    mode: "0755"
 
-- name: Extract Neovim to /opt
+- name: Install Neovim release
   become: true
   ansible.builtin.unarchive:
-    src: "{{ neovim_archive_path }}"
-    dest: /opt
+    src: "https://github.com/neovim/neovim/releases/download/v{{ neovim_version }}/nvim-linux-{{ neovim_arch }}.tar.gz"
+    dest: "{{ neovim_install_dir }}"
     remote_src: true
+    extra_opts: [--strip-components=1]
+    creates: "{{ neovim_install_dir }}/bin/nvim"
 
 - name: Link Neovim into /usr/local/bin
   become: true
@@ -57,13 +58,6 @@
     state: directory
     mode: "0755"
 
-- name: Remove legacy user Neovim symlink
-  become: true
-  become_user: "{{ user }}"
-  ansible.builtin.file:
-    path: "{{ nvim_user_home }}/.local/bin/nvim"
-    state: absent
-
 - name: Remove legacy user Neovim install
   become: true
   become_user: "{{ user }}"
@@ -79,6 +73,22 @@
     dest: "{{ nvim_user_home }}/.local/bin/nvim"
     state: link
     force: true
+
+- name: Find Neovim installs in /opt
+  ansible.builtin.find:
+    paths: /opt
+    patterns: "nvim-*"
+    file_type: directory
+  register: neovim_installs
+
+- name: Remove stale Neovim installs
+  become: true
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ neovim_installs.files | rejectattr('path', 'equalto', neovim_install_dir) | list }}"
+  loop_control:
+    label: "{{ item.path }}"
 
 - name: Ensure apt keyrings directory exists
   become: true

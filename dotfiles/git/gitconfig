@@ -1,7 +1,7 @@
 [core]
-    editor = nvim
     excludesfile = ~/.config/git/ignore
-	pager = delta
+    # Git aborts when the pager binary is missing, so fall back to less.
+    pager = "if command -v delta >/dev/null 2>&1; then delta; else less; fi"
 [color "status"]
     added = yellow
     changed = green
@@ -22,10 +22,6 @@
     autoStash = true
 [format]
     pretty = format:%C(yellow)%h %C(cyan)%>(12)%ad %Cgreen%<(7)%aN%Cred%d %Creset%s
-[pager]
-    diff = delta
-	log = delta
-	show = delta
 [delta]
     line-numbers = true
 [merge]

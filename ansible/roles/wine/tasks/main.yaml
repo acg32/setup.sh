@@ -1,7 +1,14 @@
 ---
+- name: Read dpkg foreign architectures
+  ansible.builtin.command: dpkg --print-foreign-architectures
+  register: dpkg_foreign_archs
+  changed_when: false
+
 - name: Add i386 architecture
   become: true
   ansible.builtin.command: dpkg --add-architecture i386
+  register: wine_i386
+  when: "'i386' not in dpkg_foreign_archs.stdout_lines"
 
 - name: Ensure keyrings directory exists
   become: true
@@ -28,6 +35,13 @@
     suites: ["{{ ansible_distribution_release | lower }}"]
     components: [main]
     state: present
+  register: winehq_repo
+
+- name: Refresh apt cache for i386 and WineHQ
+  become: true
+  ansible.builtin.apt:
+    update_cache: true
+  when: wine_i386 is changed or winehq_repo is changed
 
 - name: Install WineHQ
   become: true

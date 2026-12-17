@@ -13,10 +13,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install shellcheck
+      - name: Install shellcheck and zsh
         run: |
           sudo apt-get update
-          sudo apt-get install -y shellcheck
+          sudo apt-get install -y shellcheck zsh
 
       - name: Install Ansible
         uses: actions/setup-python@v5
@@ -26,12 +26,34 @@ jobs:
 
       - name: Shellcheck scripts
         run: |
-          find scripts dotfiles ansible -name '*.sh' -print0 \
+          { find scripts dotfiles ansible -name '*.sh' -print0; \
+            find dotfiles/bin -type f -print0; } \
             | xargs -0 shellcheck -x
+
+      - name: Zsh syntax check
+        run: |
+          for f in dotfiles/zsh/zshrc dotfiles/zsh/conf.d/*.zsh; do
+            zsh -n "$f"
+          done
 
       - name: Ansible syntax check
         run: |
-          ansible-playbook --syntax-check -i ansible/inventory.ini ansible/playbook-base.yaml
-          ansible-playbook --syntax-check -i ansible/inventory.ini ansible/playbook-ux.yaml
-          ansible-playbook --syntax-check -i ansible/inventory.ini ansible/playbook-workloads.yaml
-          ansible-playbook --syntax-check -i ansible/inventory.ini ansible/playbook-personal.yaml
+          for playbook in ansible/playbook-*.yaml; do
+            ansible-playbook --syntax-check -i ansible/inventory.ini "$playbook"
+          done
+
+      - name: Dotfiles install round-trip
+        run: |
+          export HOME="$(mktemp -d)"
+          unset XDG_CONFIG_HOME
+          dotfiles/install.sh minimal
+          dotfiles/verify.sh minimal
+          dotfiles/install.sh full
+          dotfiles/install.sh full
+          dotfiles/verify.sh full
+          zsh -i -c exit
+          dotfiles/uninstall.sh
+          if dotfiles/verify.sh full >/dev/null; then
+            echo "uninstall left managed files behind" >&2
+            exit 1
+          fi

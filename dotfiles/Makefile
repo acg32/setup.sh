@@ -1,4 +1,5 @@
 SHELL := /bin/sh
+MODE ?= full
 
 .PHONY: install minimal linux macos verify uninstall
 
@@ -15,7 +16,7 @@ macos:
 	./install.sh macos
 
 verify:
-	./verify.sh
+	./verify.sh $(MODE)
 
 uninstall:
 	./uninstall.sh

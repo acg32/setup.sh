@@ -2,7 +2,6 @@
 import argparse
 import os
 import platform
-import shutil
 import subprocess
 from dataclasses import dataclass
 from time import perf_counter
@@ -126,25 +125,6 @@ def _append_seed_block(path: str, marker: str, block: str) -> bool:
         with open(path, "w", encoding="utf-8") as handle:
             handle.write(block)
     return True
-
-
-def ensure_git_pagers(console: Console) -> None:
-    if shutil.which("git") is None:
-        return
-    expected = "delta"
-    keys = ["core.pager", "pager.log", "pager.diff", "pager.show"]
-    updated = False
-    for key in keys:
-        result = subprocess.run(
-            ["git", "config", "--global", "--get", key],
-            capture_output=True,
-            text=True,
-        )
-        if result.returncode != 0 or result.stdout.strip() != expected:
-            subprocess.run(["git", "config", "--global", key, expected], check=True)
-            updated = True
-    if updated:
-        console.print("[bold green]✓ Fixed Git pager config[/bold green]")
 
 
 def ensure_vm_starship_config(console: Console) -> None:
@@ -365,7 +345,6 @@ def main() -> None:
                 "[bold green]✓ Done:[/bold green] make dotfiles "
                 f"[dim]({elapsed:.1f}s)[/dim]"
             )
-            ensure_git_pagers(console)
             if profile == "vm":
                 ensure_vm_starship_config(console)
                 ensure_vm_zsh_handoff(console)

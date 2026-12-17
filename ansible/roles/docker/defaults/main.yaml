@@ -1,0 +1,15 @@
+---
+docker_arch_map:
+  x86_64: amd64
+  aarch64: arm64
+docker_daemon_config:
+  log-driver: json-file
+  log-opts:
+    max-size: 10m
+    max-file: "5"
+  live-restore: true
+docker_nvidia_daemon_config:
+  runtimes:
+    nvidia:
+      path: nvidia-container-runtime
+      args: []

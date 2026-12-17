@@ -15,11 +15,19 @@ make minimal
 
 ## Verify or uninstall
 ```bash
-make verify
+make verify            # full install; use MODE=minimal after `make minimal`
 make uninstall
 ```
 
+Every managed path is listed once in `manifest.sh`; `install.sh`, `verify.sh`,
+and `uninstall.sh` all read it.
+
 ## Notes
+- `~/.gitconfig` is a small local file that `[include]`s `git/gitconfig`, not
+  a symlink, so `git config --global` (and tools that call it) write to the
+  local file instead of this public repository.
+- Git uses delta as pager when installed and falls back to `less`; the editor
+  follows `$EDITOR` (set by zsh to nvim or vim when present).
 - Machine-wide Git identity and other private settings live in
   `~/.gitconfig.local` (auto-seeded on first install).
 - Work repositories under `~/work/` can override those settings with

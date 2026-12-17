@@ -1,6 +1,25 @@
 # Changelog
 
 ## Unreleased
+- `~/.gitconfig` is now a local include stub instead of a symlink, so global
+  Git writes stay out of the repository; dropped a tracked work identity and
+  plaintext `credential.helper=store`.
+- Git no longer aborts when delta or nvim is missing (pager falls back to
+  `less`, editor follows `$EDITOR`); removed the setup wizard's global pager writes.
+- Single dotfiles manifest shared by install/verify/uninstall; `verify` honours
+  the install mode and exits non-zero on failure.
+- Ansible: refresh apt after adding deb822 repos (fresh-install failures for
+  VS Code, Docker, Wine, RetroArch); Docker group targets `user`, not root;
+  arch-aware Docker and Neovim; pinned, idempotent Neovim install; idempotent
+  PRIME, i386, and Dell charge-threshold tasks; GNOME installs dconf before use,
+  drops a duplicate universe source, and detects the session bus correctly.
+- Docker installs the NVIDIA Container Toolkit and runtime when `nvidia.enable`.
+- CI: check every playbook, zsh syntax, `bin/` helpers, and a dotfiles
+  install/uninstall round-trip; fixed pre-existing shellcheck failures.
+- Forwarded bash aliases into Zsh on bash→Zsh handoff VMs, so aliases tooling
+  appends to `~/.bashrc` (e.g. `kjobs`) survive the `exec zsh` switch.
+- Removed auto-installer edits from tracked dotfiles and routed machine-local
+  Git URL rewrites to `~/.gitconfig.local`.
 - Fell back to `xterm-256color` in Zsh when the terminal's own terminfo is
   missing (fixes duplicated input under Ghostty over SSH).
 - Bound the standard terminal Forward Delete sequence in Zsh.

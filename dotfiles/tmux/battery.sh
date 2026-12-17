@@ -1,6 +1,9 @@
 #!/bin/sh
 
-b=$(ls -d /sys/class/power_supply/BAT* 2>/dev/null | head -n1)
+b=""
+for d in /sys/class/power_supply/BAT*; do
+    [ -e "$d" ] && b="$d" && break
+done
 [ -n "$b" ] || exit 0
 [ -r "$b/capacity" ] || exit 0
 

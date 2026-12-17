@@ -1,27 +1,37 @@
 ---
-- name: Prepare ~/.local/share/cctk
+- name: Prepare cctk download directory
+  become: true
   ansible.builtin.file:
-    path: "{{ ansible_env.HOME }}/.local/share/cctk"
-    mode: "0775"
+    path: /var/cache/cctk
+    mode: "0755"
     state: directory
 
 - name: Download cctk .deb
+  become: true
   ansible.builtin.unarchive:
     remote_src: true
     src: "https://dl.dell.com/FOLDER10469726M/1/command-configure_4.11.0-6.ubuntu22_amd64.tar.gz"
-    dest: "{{ ansible_env.HOME }}/.local/share/cctk"
+    dest: /var/cache/cctk
     mode: "0755"
+    creates: /var/cache/cctk/command-configure_4.11.0-6.ubuntu22_amd64.deb
 
 - name: Install srvadmin HAPI for cctk
   become: true
   ansible.builtin.apt:
-    deb: "{{ ansible_env.HOME }}/.local/share/cctk/srvadmin-hapi_9.5.0_amd64.deb"
+    deb: /var/cache/cctk/srvadmin-hapi_9.5.0_amd64.deb
 
 - name: Install cctk
   become: true
   ansible.builtin.apt:
-    deb: "{{ ansible_env.HOME }}/.local/share/cctk/command-configure_4.11.0-6.ubuntu22_amd64.deb"
+    deb: /var/cache/cctk/command-configure_4.11.0-6.ubuntu22_amd64.deb
+
+- name: Read battery charge threshold
+  become: true
+  ansible.builtin.command: /opt/dell/dcc/cctk --PrimaryBattChargeCfg
+  register: dell_charge_cfg
+  changed_when: false
 
 - name: Set battery charge threshold
   become: true
   ansible.builtin.command: /opt/dell/dcc/cctk --PrimaryBattChargeCfg=Custom:60-80
+  when: "'Custom:60-80' not in dell_charge_cfg.stdout"

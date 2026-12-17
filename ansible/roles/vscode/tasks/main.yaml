@@ -42,6 +42,13 @@
     components: [main]
     architectures: [amd64]
     state: present
+  register: vscode_repo
+
+- name: Refresh apt cache for new VS Code repository
+  become: true
+  ansible.builtin.apt:
+    update_cache: true
+  when: vscode_repo is changed
 
 - name: Install Visual Studio Code
   become: true
