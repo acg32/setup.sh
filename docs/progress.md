@@ -1,5 +1,22 @@
 # Progress Log
 
+## 2026-12-17 (OpenCode dotfiles setup)
+- Added portable OpenCode V2 configuration under `dotfiles/opencode/`:
+  `cli.json` (`monokai-vibrant` dark theme), `themes/monokai-vibrant.json`,
+  `plugins/code-block-bg/tui.ts`, `plugins/tab-bar-style/tui.ts`, and global
+  `AGENTS.md`.
+- Registered all five paths as file-level `full`-scope symlinks in
+  `dotfiles/manifest.sh` (keeping `opencode.json` providers/models/MCPs,
+  `service.json`, credentials, and `skills/` machine-local and out of the public
+  repo).
+- Replaced the OpenCode installer's hard-coded PATH append in `dotfiles/zsh/zshrc`
+  with a portable `[[ -d "$HOME/.opencode/bin" ]]` guard in
+  `dotfiles/zsh/conf.d/80-toolchain.zsh`.
+- Linked and verified on this host (`dotfiles/install.sh full`, `dotfiles/verify.sh full`),
+  plus `zsh -n`, `sh -n`, JSON validation, `ansible-playbook --syntax-check`,
+  and dotfiles round-trip in a temp `HOME` (`shellcheck` not installed locally;
+  runs in CI on push).
+
 ## 2026-12-15 (Neovim 0.13 + config fixes)
 - Upgraded Neovim from `0.12.4` to `0.13.0` on this host (`/opt/nvim-0.13.0`,
   linked into `/usr/local/bin/nvim` and `~/.local/bin/nvim`) and bumped

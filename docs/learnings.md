@@ -1,5 +1,19 @@
 # Learnings
 
+## 2026-12-17 (OpenCode)
+- OpenCode V2 splits terminal UI preferences (`~/.config/opencode/cli.json`,
+  `themes/`, `plugins/`) from server/model/MCP config (`opencode.json`) and
+  daemon auth (`service.json`). Never symlink the whole `~/.config/opencode`
+  directory into a public dotfiles repo.
+- Link OpenCode plugins at the file level (`plugins/<name>/tui.ts`), not the
+  plugin directory: `install.sh` backs up existing targets as `<target>.bak.<ts>`,
+  and OpenCode auto-discovers `<global-config>/plugins/*/tui.ts`, so a backed-up
+  directory `plugins/<name>.bak.<ts>/tui.ts` would load as a duplicate plugin,
+  whereas `tui.ts.bak.<ts>` is ignored.
+- OpenCode's installer appends a hard-coded `export PATH=/home/<user>/.opencode/bin:$PATH`
+  to `~/.zshrc` (which is a symlink into this repo). Handle `~/.opencode/bin`
+  portably in `80-toolchain.zsh` instead and check `git diff` after upgrades.
+
 ## 2026-12-15 (Neovim)
 - With `lazy.nvim` `defaults = { lazy = true }`, any plugin spec missing
   `lazy = false`, `event`, `cmd`, or `keys` (and not referenced as a dependency)

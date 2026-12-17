@@ -36,6 +36,11 @@ manifest_entries() {
     entry full link fd/ignore "$CONFIG_HOME/fd/ignore"
     entry full link less/lesskey "$CONFIG_HOME/less/lesskey"
     entry full link less/lesskey "$HOME/.lesskey"
+    entry full link opencode/cli.json "$CONFIG_HOME/opencode/cli.json"
+    entry full link opencode/AGENTS.md "$CONFIG_HOME/opencode/AGENTS.md"
+    entry full link opencode/themes/monokai-vibrant.json "$CONFIG_HOME/opencode/themes/monokai-vibrant.json"
+    entry full link opencode/plugins/code-block-bg/tui.ts "$CONFIG_HOME/opencode/plugins/code-block-bg/tui.ts"
+    entry full link opencode/plugins/tab-bar-style/tui.ts "$CONFIG_HOME/opencode/plugins/tab-bar-style/tui.ts"
 }
 
 # Prints the scopes a mode installs; fails on unknown modes.

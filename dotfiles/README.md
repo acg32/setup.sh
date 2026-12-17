@@ -47,7 +47,8 @@ and `uninstall.sh` all read it.
 - Optional aliases live in `~/.config/aliases/`.
 - Global ignore file is linked to `~/.config/git/ignore`.
 - Readline defaults are linked to `~/.inputrc`.
-- Tool defaults are linked under `~/.config/` for Ghostty, `rg`, `fd`, `bat`, and `less`.
+- Tool defaults are linked under `~/.config/` for Ghostty, OpenCode (TUI `cli.json`, theme, TUI plugins, and global `AGENTS.md`), `rg`, `fd`, `bat`, and `less`.
+- OpenCode's `opencode.json` (providers/model settings, MCP servers), `service.json`, credentials, and `skills/` are intentionally left unmanaged and machine-local so private/work settings stay out of Git.
 - Ghostty uses the installed `AdwaitaMono Nerd Font` family.
 - Optional per-machine overrides:
   - `~/.vimrc.local`

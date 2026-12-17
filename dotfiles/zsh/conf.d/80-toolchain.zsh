@@ -23,3 +23,7 @@ if [[ -d "$HOME/gems" ]]; then
     export GEM_HOME="$HOME/gems"
     path=("$HOME/gems/bin" $path)
 fi
+
+if [[ -d "$HOME/.opencode/bin" ]]; then
+    path=("$HOME/.opencode/bin" $path)
+fi

@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- Added portable OpenCode dotfiles (`cli.json`, `monokai-vibrant` theme,
+  `code-block-bg` and `tab-bar-style` TUI plugins, and global `AGENTS.md`) via
+  file-level links in `dotfiles/manifest.sh`, leaving `opencode.json` (model
+  providers/MCPs) and secrets unmanaged; added portable `~/.opencode/bin` PATH
+  handling in `80-toolchain.zsh`.
 - `~/.gitconfig` is now a local include stub instead of a symlink, so global
   Git writes stay out of the repository; dropped a tracked work identity and
   plaintext `credential.helper=store`.
