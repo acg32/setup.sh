@@ -1,16 +1,13 @@
 ---
-- name: Remove legacy TLP PPA on Noble
-  become: true
-  ansible.builtin.apt_repository:
-    repo: ppa:linrunner/tlp
-    state: absent
-  when: ansible_distribution_release == "noble"
-
-- name: Remove legacy TLP deb822 source on Noble
+- name: Remove legacy TLP PPA sources on Noble
   become: true
   ansible.builtin.file:
-    path: /etc/apt/sources.list.d/tlp.sources
+    path: "{{ item }}"
     state: absent
+  loop:
+    - /etc/apt/sources.list.d/linrunner-ubuntu-tlp-noble.list
+    - /etc/apt/sources.list.d/linrunner-ubuntu-tlp-noble.sources
+    - /etc/apt/sources.list.d/tlp.sources
   when: ansible_distribution_release == "noble"
 
 - name: Install power tools (TLP path)
@@ -66,12 +63,3 @@
     state: present
     backup: true
   when: ansible_facts.os_family == "Debian"
-
-# # Does not work yet, this is not valid after reboot
-# # Does not work yet, this is not valid after reboot
-# # Does not work yet, this is not valid after reboot
-# # Does not work yet, this is not valid after reboot
-# - name: Disable Docker network nic:docker0
-#   become: true
-#   ansible.builtin.command:
-#     ifconfig docker0 down

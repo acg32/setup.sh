@@ -1,6 +1,12 @@
 # Learnings
 
-## 2026-12-17 (OpenCode)
+## 2026-12-17 (OpenCode & cleanup)
+- `btop`'s `save_config_on_exit = true` rewrites symlinked `dotfiles/btop/btop.conf`
+  whenever any host with a different btop version exits; keep it `false`.
+- `ansible.builtin.apt_repository` is deprecated (removal in `ansible-core 2.25`);
+  use `ansible.builtin.deb822_repository` (+ conditional `apt: update_cache: true`)
+  for repos and `ansible.builtin.file: state: absent` for legacy `.list`/`.sources`
+  cleanup.
 - OpenCode V2 splits terminal UI preferences (`~/.config/opencode/cli.json`,
   `themes/`, `plugins/`) from server/model/MCP config (`opencode.json`) and
   daemon auth (`service.json`). Never symlink the whole `~/.config/opencode`

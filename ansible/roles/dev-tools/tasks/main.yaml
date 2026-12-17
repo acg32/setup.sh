@@ -129,21 +129,34 @@
     state: absent
   when: (setup_target | default('laptop')) != "vm"
 
-- name: Remove unpinned NodeSource repository
+- name: Remove legacy NodeSource list file
   become: true
-  ansible.builtin.apt_repository:
-    repo: "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_{{ nodesource_major }}.x nodistro main"
-    filename: nodesource
+  ansible.builtin.file:
+    path: /etc/apt/sources.list.d/nodesource.list
     state: absent
   when: (setup_target | default('laptop')) != "vm"
 
 - name: Add NodeSource repository
   become: true
-  ansible.builtin.apt_repository:
-    repo: "deb [arch=amd64 signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_{{ nodesource_major }}.x nodistro main"
-    filename: nodesource
+  ansible.builtin.deb822_repository:
+    name: nodesource
+    types: [deb]
+    uris: "https://deb.nodesource.com/node_{{ nodesource_major }}.x"
+    signed_by: /etc/apt/keyrings/nodesource.gpg
+    suites: [nodistro]
+    components: [main]
+    architectures: [amd64]
     state: present
+  register: nodesource_repo
   when: (setup_target | default('laptop')) != "vm"
+
+- name: Refresh apt cache for new NodeSource repository
+  become: true
+  ansible.builtin.apt:
+    update_cache: true
+  when:
+    - (setup_target | default('laptop')) != "vm"
+    - nodesource_repo is changed
 
 - name: Install optional CLI tools
   become: true

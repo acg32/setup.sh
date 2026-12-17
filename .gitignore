@@ -1,6 +1,8 @@
 # General
-.vagrant/
 .vscode/
+.DS_Store
+__pycache__/
+*.pyc
 
 # Log files (if you are creating logs in debug mode, uncomment this)
 # *.log
@@ -8,6 +10,7 @@
 # Local system reports and editor logs
 system-report-latest.txt
 .nvimlog
+nvim.log
 
 # Local bin shims from installers (uv/ansible/nvim)
 dotfiles/bin/ansible

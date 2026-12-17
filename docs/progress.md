@@ -1,5 +1,25 @@
 # Progress Log
 
+## 2026-12-17 (repo cleanup)
+- Removed unused 2024 Jekyll blog scaffold from `docs/` (`_config.yml`,
+  `Gemfile*`, `index.markdown`, `about.markdown`, `404.html`, `_posts/`,
+  `docs/.gitignore`) and dropped `testing_env/` + empty `.cursor/`.
+- Set `save_config_on_exit = false` in `dotfiles/btop/btop.conf` so older btop
+  versions stop rewriting the symlinked tracked config on exit.
+- Tightened `.gitignore` (added `__pycache__/`, `*.pyc`, `nvim.log`, `.DS_Store`;
+  dropped `.vagrant/`).
+- Bumped `.github/workflows/ci.yml` actions to `actions/checkout@v7` and
+  `actions/setup-python@v7` (eliminating Node 20 deprecation warnings) and added
+  Python (`scripts/setup.py`, `scripts/share`) and OpenCode JSON syntax checks.
+- Migrated remaining deprecated `ansible.builtin.apt_repository` tasks
+  (`dev-tools` NodeSource repo → `deb822_repository` + cache refresh; `battery`
+  legacy TLP PPA removal → `ansible.builtin.file`) and dropped dead commented
+  Docker snippet in `battery/tasks/main.yaml`.
+- Indexed `progress.md` and `learnings.md` in `docs/README.md` and backfilled
+  `scripts/share` + Neovim 0.13 into `docs/CHANGELOG.md`.
+- Verified locally: zero warnings on `ansible-playbook --syntax-check` across all
+  6 playbooks, `python3 -m py_compile`, JSON checks, `zsh -n`, and `sh -n`.
+
 ## 2026-12-17 (OpenCode dotfiles setup)
 - Added portable OpenCode V2 configuration under `dotfiles/opencode/`:
   `cli.json` (`monokai-vibrant` dark theme), `themes/monokai-vibrant.json`,

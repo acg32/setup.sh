@@ -1,11 +1,23 @@
 # Changelog
 
 ## Unreleased
+- Repo cleanup: removed unused 2024 Jekyll scaffold in `docs/` and `testing_env/`
+  Vagrant rig; set `save_config_on_exit = false` in `dotfiles/btop/btop.conf`;
+  ignored `__pycache__/`, `*.pyc`, `nvim.log`, and `.DS_Store`; bumped GitHub
+  Actions to `@v7` with Python/JSON lint checks; migrated remaining deprecated
+  `apt_repository` tasks (NodeSource, legacy TLP PPA) to `deb822_repository`/file
+  cleanup.
 - Added portable OpenCode dotfiles (`cli.json`, `monokai-vibrant` theme,
   `code-block-bg` and `tab-bar-style` TUI plugins, and global `AGENTS.md`) via
   file-level links in `dotfiles/manifest.sh`, leaving `opencode.json` (model
   providers/MCPs) and secrets unmanaged; added portable `~/.opencode/bin` PATH
   handling in `80-toolchain.zsh`.
+- Upgraded Neovim to `0.13.0`: migrated `nvim-treesitter` to `main`-branch API,
+  added `mason-tool-installer.nvim`, swapped `pyright` for `ty` + `ruff`, fixed
+  silent `lazy.nvim` unloads, and enabled OSC 52 clipboard passthrough in Neovim
+  and tmux.
+- Added Tailscale-served VM project/app sharing (`scripts/share` + `publish` in
+  `dotfiles/zsh/conf.d/65-share.zsh`, mounting live apps at `/<name>/` by default).
 - `~/.gitconfig` is now a local include stub instead of a symlink, so global
   Git writes stay out of the repository; dropped a tracked work identity and
   plaintext `credential.helper=store`.
