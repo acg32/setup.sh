@@ -28,6 +28,24 @@ opt.expandtab = true
 opt.smartindent = true
 
 opt.clipboard = "unnamedplus"
+-- Use built-in OSC 52 over SSH when no local display clipboard is available.
+if (vim.env.SSH_TTY or vim.env.SSH_CONNECTION) and not vim.env.DISPLAY and not vim.env.WAYLAND_DISPLAY then
+  local osc52 = require("vim.ui.clipboard.osc52")
+  local function paste()
+    return { vim.fn.split(vim.fn.getreg(""), "\n"), vim.fn.getregtype("") }
+  end
+  vim.g.clipboard = {
+    name = "OSC 52",
+    copy = {
+      ["+"] = osc52.copy("+"),
+      ["*"] = osc52.copy("*"),
+    },
+    paste = {
+      ["+"] = paste,
+      ["*"] = paste,
+    },
+  }
+end
 opt.undofile = true
 
 opt.completeopt = { "menu", "menuone", "noselect" }

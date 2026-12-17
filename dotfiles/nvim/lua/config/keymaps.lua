@@ -7,24 +7,27 @@ map("n", "<Right>", "<nop>")
 
 map("i", "jk", "<Esc>")
 
-map("n", "<leader>ff", function()
-  require("telescope.builtin").find_files()
-end, { desc = "Find files" })
+-- Clear search highlights
+map("n", "<Esc>", "<cmd>nohlsearch<cr>", { desc = "Clear search highlight" })
 
-map("n", "<leader>fg", function()
-  require("telescope.builtin").live_grep()
-end, { desc = "Live grep" })
+-- Window navigation
+map("n", "<C-h>", "<C-w>h", { desc = "Focus left window" })
+map("n", "<C-j>", "<C-w>j", { desc = "Focus lower window" })
+map("n", "<C-k>", "<C-w>k", { desc = "Focus upper window" })
+map("n", "<C-l>", "<C-w>l", { desc = "Focus right window" })
 
-map("n", "<leader>fb", function()
-  require("telescope.builtin").buffers()
-end, { desc = "Buffers" })
+-- Buffer navigation
+map("n", "<S-h>", "<cmd>bprevious<cr>", { desc = "Previous buffer" })
+map("n", "<S-l>", "<cmd>bnext<cr>", { desc = "Next buffer" })
+map("n", "<leader>bd", "<cmd>bdelete<cr>", { desc = "Delete buffer" })
 
-map("n", "<leader>fh", function()
-  require("telescope.builtin").help_tags()
-end, { desc = "Help tags" })
+-- Stay in visual mode when indenting
+map("v", "<", "<gv", { desc = "Indent left" })
+map("v", ">", ">gv", { desc = "Indent right" })
 
+-- File tree
 map("n", "<leader>nt", "<cmd>Neotree toggle<cr>", { desc = "File tree" })
 
-map("n", "<leader>e", vim.diagnostic.open_float, { desc = "Diagnostics" })
-map("n", "[d", vim.diagnostic.goto_prev, { desc = "Prev diagnostic" })
-map("n", "]d", vim.diagnostic.goto_next, { desc = "Next diagnostic" })
+-- Diagnostics (Neovim 0.11+ maps [d and ]d natively via vim.diagnostic.jump)
+map("n", "<leader>e", vim.diagnostic.open_float, { desc = "Line diagnostics" })
+map("n", "<leader>q", vim.diagnostic.setloclist, { desc = "Diagnostics location list" })

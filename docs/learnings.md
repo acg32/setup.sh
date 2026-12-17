@@ -1,5 +1,25 @@
 # Learnings
 
+## 2026-12-15 (Neovim)
+- With `lazy.nvim` `defaults = { lazy = true }`, any plugin spec missing
+  `lazy = false`, `event`, `cmd`, or `keys` (and not referenced as a dependency)
+  will stay unloaded forever without warning (`lualine`, `gitsigns`, `Comment`
+  were all silently dead).
+- `nvim-treesitter` `main` branch is an incompatible rewrite: `nvim-treesitter.configs`
+  was removed, lazy-loading is unsupported (`lazy = false`), highlighting is
+  started per-buffer via `vim.treesitter.start()` in a `FileType` autocmd, and
+  `tree-sitter-cli` (>= 0.26.1) is required — Mason ships it as `tree-sitter-cli`
+  so `mason-tool-installer.nvim` keeps it portable alongside formatters.
+- `safe_require` wrappers in plugin configs hide API breakages completely; always
+  verify loaded plugins and `:checkhealth` after upgrades.
+- On Neovim 0.13, `:checkhealth` runs asynchronously in headless mode; wait briefly
+  before writing the health buffer in scripted checks.
+- `mason-lspconfig` v2 enables all installed Mason LSPs by default
+  (`automatic_enable = true`); when swapping `pyright` → `ty`, exclude `pyright`
+  in `automatic_enable.exclude` (and uninstall it) so both servers don't attach
+  together. `ty` auto-discovers per-directory `.venv`s and editable `.pth`
+  installs (solving monorepos whose root `pyproject.toml` lacks `[tool.pyright] venv`).
+
 ## 2026-11-18
 - `tailscale serve` of a *path* needs root even after `tailscale set --operator=$USER`; proxying a port does not. `scripts/share` retries with `sudo -n`.
 - Tailscale Serve only allows HTTPS ports 443, 8443 and 10000, so at most two live apps next to the root share. Apps with absolute asset paths (`/static/...`) cannot be mounted under a sub-path.
@@ -9,7 +29,52 @@
 - Non-interactive `ssh host cmd` does not have `~/bin` on PATH on the VM; call tools by full path.
 - `tailscale serve --set-path=/x http://127.0.0.1:P` strips `/x` before proxying (backend sees `/`) and does not redirect `/x` to `/x/`. Apps must use relative URLs; derive the base from `location.pathname` (add a trailing `/` if missing).
 
+## 2026-10-16 (repo audit)
+- The repo is PUBLIC (`acg32/setup.sh`). Anything written into tracked files
+  through the `~/.gitconfig` / `~/.zshrc` / btop symlinks is one commit away
+  from publication. Recurring offenders: `git config --global` (incl. our own
+  `setup.py::ensure_git_pagers` — tab-indented lines are its fingerprint),
+  installers appending to rc files, btop `save_config_on_exit` (an older btop
+  rewrites the file in its own format).
+- Git with `core.pager`/`pager.*` set to a missing binary is FATAL in a TTY
+  (`fatal: unable to execute pager 'delta'`), not a soft fallback. Piped output
+  hides it, so test with `script -qc '...' /dev/null`.
+- `[user]` after `[include]` in gitconfig wins over the include (last value
+  wins), silently disabling `.gitconfig.local` and `includeIf` identities.
+- With play-level `become: true`, facts (`ansible_user_id`, `ansible_env.*`)
+  are gathered as root; use the explicit `user` var + `getent` as `dev-tools`
+  does. `DBUS_SESSION_BUS_ADDRESS` is stripped by sudo.
+- Sandbox: ansible needs `~/.ansible/tmp` (run unsandboxed); `script` needs a
+  PTY (unsandboxed). Warm `zsh -i -c exit` ≈ 52ms on the GCP VM; compinit +
+  compaudit ≈ 12ms of it — not worth optimizing.
+- This VM's zsh plugins come from Linuxbrew installed out-of-band; the Ansible
+  path installs no zsh plugins on Linux.
+- Ansible `apt` `cache_valid_time` is purely time-based (checks the apt stamp
+  mtime). `deb822_repository` does NOT refresh the cache (`apt_repository`
+  does), so a repo added after `system-base` refreshed is never fetched. Always
+  `register` the repo and run `apt: update_cache: true` when it changed.
+- `git config --global --get` does not follow `[include]` (includes default
+  off for a specific file); use plain `git config --get` to see effective values.
+- `# shellcheck source=SCRIPTDIR/x.sh` resolves sourced files relative to the
+  script (works on shellcheck 0.9.0, the CI version).
+- CI on main had been red since the aliases/tmux scripts landed; check
+  `gh run list` before trusting "CI passes".
 ## 2026-07-23
+- `exec /usr/bin/zsh -l` in `~/.bashrc` inherits only *exported* env; bash
+  aliases and functions are shell-local and die at exec. So auto-installer
+  exports (secrets, PATH, tokens) reach zsh, but `alias kjobs=...` does not.
+- Fighting installers by hand-migrating their `~/.bashrc` appends is a losing
+  race — they re-append. Instead, forward: `bash -ic 'alias -p'` prints aliases
+  in zsh-compatible syntax. Piped (non-TTY) stdout keeps `~/.bashrc`'s
+  `[ -t 1 ]` handoff guard false, so the helper bash does not re-exec into zsh.
+  Cost is ~35ms; cache it keyed on rc-file mtime (rebuilds exactly when tooling
+  edits `~/.bashrc`).
+- `local` is only valid inside a function in zsh; wrap top-level conf.d logic in
+  a throwaway function (then `unfunction`) when you need locals.
+- `~/.zshrc` and `~/.gitconfig` are symlinks into this repo, so any tool that
+  writes to them pollutes tracked files. Keep machine-local git config in
+  `~/.gitconfig.local` (already `[include]`d) and machine-local zsh in
+  `~/.config/zsh/local/`.
 - Duplicated typed characters ("ls" -> "llsls") after enabling
   zsh-syntax-highlighting = a terminfo mismatch, not a highlighting bug.
   Highlighting redraws the line each keystroke; if `$TERM` has no terminfo

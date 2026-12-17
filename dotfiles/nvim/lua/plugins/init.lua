@@ -6,6 +6,28 @@ local function safe_require(module)
   return loaded
 end
 
+local ts_parsers = {
+  "bash",
+  "css",
+  "dockerfile",
+  "go",
+  "html",
+  "javascript",
+  "json",
+  "lua",
+  "markdown",
+  "markdown_inline",
+  "python",
+  "regex",
+  "sql",
+  "toml",
+  "tsx",
+  "typescript",
+  "vim",
+  "vimdoc",
+  "yaml",
+}
+
 return {
   {
     "navarasu/onedark.nvim",
@@ -22,6 +44,7 @@ return {
   },
   {
     "nvim-lualine/lualine.nvim",
+    event = "VeryLazy",
     dependencies = { "nvim-tree/nvim-web-devicons" },
     config = function()
       local lualine = safe_require("lualine")
@@ -39,22 +62,50 @@ return {
   },
   {
     "lewis6991/gitsigns.nvim",
+    event = { "BufReadPre", "BufNewFile" },
     config = function()
       local gitsigns = safe_require("gitsigns")
       if not gitsigns then
         return
       end
-      gitsigns.setup()
-    end,
-  },
-  {
-    "numToStr/Comment.nvim",
-    config = function()
-      local comment = safe_require("Comment")
-      if not comment then
-        return
-      end
-      comment.setup()
+      gitsigns.setup({
+        on_attach = function(bufnr)
+          local map = function(mode, lhs, rhs, desc)
+            vim.keymap.set(mode, lhs, rhs, { buffer = bufnr, desc = desc })
+          end
+
+          map("n", "]h", function()
+            if vim.wo.diff then
+              vim.cmd.normal({ "]c", bang = true })
+            else
+              gitsigns.nav_hunk("next")
+            end
+          end, "Next git hunk")
+
+          map("n", "[h", function()
+            if vim.wo.diff then
+              vim.cmd.normal({ "[c", bang = true })
+            else
+              gitsigns.nav_hunk("prev")
+            end
+          end, "Previous git hunk")
+
+          map("n", "<leader>hs", gitsigns.stage_hunk, "Stage hunk")
+          map("n", "<leader>hr", gitsigns.reset_hunk, "Reset hunk")
+          map("v", "<leader>hs", function()
+            gitsigns.stage_hunk({ vim.fn.line("."), vim.fn.line("v") })
+          end, "Stage hunk")
+          map("v", "<leader>hr", function()
+            gitsigns.reset_hunk({ vim.fn.line("."), vim.fn.line("v") })
+          end, "Reset hunk")
+          map("n", "<leader>hS", gitsigns.stage_buffer, "Stage buffer")
+          map("n", "<leader>hp", gitsigns.preview_hunk, "Preview hunk")
+          map("n", "<leader>hb", function()
+            gitsigns.blame_line({ full = true })
+          end, "Blame line")
+          map("n", "<leader>hd", gitsigns.diffthis, "Diff this")
+        end,
+      })
     end,
   },
   {
@@ -69,6 +120,56 @@ return {
     end,
   },
   {
+    "echasnovski/mini.surround",
+    event = "VeryLazy",
+    config = function()
+      local surround = safe_require("mini.surround")
+      if not surround then
+        return
+      end
+      surround.setup()
+    end,
+  },
+  {
+    "folke/flash.nvim",
+    event = "VeryLazy",
+    opts = {},
+    keys = {
+      {
+        "s",
+        mode = { "n", "x", "o" },
+        function()
+          require("flash").jump()
+        end,
+        desc = "Flash jump",
+      },
+      {
+        "S",
+        mode = { "n", "x", "o" },
+        function()
+          require("flash").treesitter()
+        end,
+        desc = "Flash Treesitter",
+      },
+      {
+        "r",
+        mode = "o",
+        function()
+          require("flash").remote()
+        end,
+        desc = "Remote Flash",
+      },
+      {
+        "R",
+        mode = { "o", "x" },
+        function()
+          require("flash").treesitter_search()
+        end,
+        desc = "Treesitter Search",
+      },
+    },
+  },
+  {
     "folke/which-key.nvim",
     event = "VeryLazy",
     config = function()
@@ -76,18 +177,41 @@ return {
       if not which_key then
         return
       end
-      which_key.setup()
+      which_key.setup({
+        spec = {
+          { "<leader>b", group = "Buffer" },
+          { "<leader>c", group = "Code" },
+          { "<leader>f", group = "Find" },
+          { "<leader>h", group = "Git hunk" },
+          { "<leader>n", group = "Tree" },
+          { "<leader>r", group = "Refactor" },
+        },
+      })
     end,
   },
   {
     "nvim-telescope/telescope.nvim",
     cmd = "Telescope",
-    dependencies = { "nvim-lua/plenary.nvim" },
+    dependencies = {
+      "nvim-lua/plenary.nvim",
+      {
+        "nvim-telescope/telescope-fzf-native.nvim",
+        build = "make",
+        cond = function()
+          return vim.fn.executable("make") == 1
+        end,
+      },
+    },
     keys = {
       { "<leader>ff", "<cmd>Telescope find_files<cr>", desc = "Find files" },
       { "<leader>fg", "<cmd>Telescope live_grep<cr>", desc = "Live grep" },
       { "<leader>fb", "<cmd>Telescope buffers<cr>", desc = "Buffers" },
       { "<leader>fh", "<cmd>Telescope help_tags<cr>", desc = "Help tags" },
+      { "<leader>fr", "<cmd>Telescope oldfiles<cr>", desc = "Recent files" },
+      { "<leader>f.", "<cmd>Telescope resume<cr>", desc = "Resume last search" },
+      { "<leader>fw", "<cmd>Telescope grep_string<cr>", desc = "Grep word under cursor" },
+      { "<leader>fd", "<cmd>Telescope diagnostics<cr>", desc = "Diagnostics" },
+      { "<leader>fs", "<cmd>Telescope lsp_document_symbols<cr>", desc = "Document symbols" },
     },
     config = function()
       local telescope = safe_require("telescope")
@@ -98,8 +222,10 @@ return {
         defaults = {
           layout_config = { prompt_position = "top" },
           sorting_strategy = "ascending",
+          path_display = { "truncate" },
         },
       })
+      pcall(telescope.load_extension, "fzf")
     end,
   },
   {
@@ -166,31 +292,39 @@ return {
   },
   {
     "nvim-treesitter/nvim-treesitter",
-    event = { "BufReadPost", "BufNewFile" },
+    branch = "main",
+    lazy = false,
     build = ":TSUpdate",
     config = function()
-      local treesitter = safe_require("nvim-treesitter.configs")
+      local treesitter = safe_require("nvim-treesitter")
       if not treesitter then
         return
       end
-      treesitter.setup({
-        highlight = { enable = true },
-        indent = { enable = true },
-        ensure_installed = {
-          "bash",
-          "css",
-          "dockerfile",
-          "html",
-          "json",
-          "lua",
-          "markdown",
-          "python",
-          "regex",
-          "toml",
-          "typescript",
-          "vim",
-          "yaml",
-        },
+      treesitter.setup()
+
+      vim.api.nvim_create_autocmd("User", {
+        pattern = "VeryLazy",
+        once = true,
+        callback = function()
+          vim.schedule(function()
+            if vim.fn.executable("tree-sitter") ~= 1 then
+              return
+            end
+            local installed = {}
+            for _, lang in ipairs(treesitter.get_installed()) do
+              installed[lang] = true
+            end
+            local missing = {}
+            for _, lang in ipairs(ts_parsers) do
+              if not installed[lang] then
+                table.insert(missing, lang)
+              end
+            end
+            if #missing > 0 then
+              treesitter.install(missing)
+            end
+          end)
+        end,
       })
     end,
   },
@@ -221,7 +355,8 @@ return {
     end,
   },
   {
-    "williamboman/mason.nvim",
+    "mason-org/mason.nvim",
+    event = "VeryLazy",
     cmd = "Mason",
     config = function()
       local mason = safe_require("mason")
@@ -232,8 +367,29 @@ return {
     end,
   },
   {
-    "williamboman/mason-lspconfig.nvim",
-    dependencies = { "williamboman/mason.nvim" },
+    "WhoIsSethDaniel/mason-tool-installer.nvim",
+    event = "VeryLazy",
+    cmd = { "MasonToolsInstall", "MasonToolsInstallSync", "MasonToolsUpdate" },
+    dependencies = { "mason-org/mason.nvim" },
+    config = function()
+      local installer = safe_require("mason-tool-installer")
+      if not installer then
+        return
+      end
+      installer.setup({
+        ensure_installed = {
+          "tree-sitter-cli",
+          "stylua",
+          "ruff",
+          "shfmt",
+          "prettier",
+        },
+      })
+    end,
+  },
+  {
+    "mason-org/mason-lspconfig.nvim",
+    dependencies = { "mason-org/mason.nvim" },
     config = function()
       local mason_lsp = safe_require("mason-lspconfig")
       if not mason_lsp then
@@ -244,8 +400,12 @@ return {
           "bashls",
           "jsonls",
           "lua_ls",
-          "pyright",
+          "ruff",
+          "ty",
           "yamlls",
+        },
+        automatic_enable = {
+          exclude = { "pyright" },
         },
       })
     end,
@@ -255,25 +415,14 @@ return {
     event = { "BufReadPre", "BufNewFile" },
     dependencies = {
       "hrsh7th/cmp-nvim-lsp",
-      "williamboman/mason-lspconfig.nvim",
+      "mason-org/mason-lspconfig.nvim",
     },
     config = function()
       local cmp_lsp = safe_require("cmp_nvim_lsp")
-      if not cmp_lsp then
-        return
-      end
-      local capabilities = cmp_lsp.default_capabilities()
-
-      local on_attach = function(_, bufnr)
-        local map = function(mode, lhs, rhs, desc)
-          vim.keymap.set(mode, lhs, rhs, { buffer = bufnr, desc = desc })
-        end
-
-        map("n", "gd", vim.lsp.buf.definition, "Go to definition")
-        map("n", "gr", vim.lsp.buf.references, "References")
-        map("n", "K", vim.lsp.buf.hover, "Hover")
-        map("n", "<leader>rn", vim.lsp.buf.rename, "Rename")
-        map("n", "<leader>ca", vim.lsp.buf.code_action, "Code action")
+      if cmp_lsp then
+        vim.lsp.config("*", {
+          capabilities = cmp_lsp.default_capabilities(),
+        })
       end
 
       vim.diagnostic.config({
@@ -281,31 +430,22 @@ return {
         float = { border = "rounded" },
       })
 
-      local base_config = {
-        capabilities = capabilities,
-        on_attach = on_attach,
-      }
-
-      vim.lsp.config("lua_ls", vim.tbl_deep_extend("force", base_config, {
+      vim.lsp.config("lua_ls", {
         settings = {
           Lua = {
             diagnostics = { globals = { "vim" } },
           },
         },
-      }))
+      })
 
-      for _, server in ipairs({ "bashls", "jsonls", "pyright", "yamlls" }) do
-        vim.lsp.config(server, base_config)
-      end
-
-      for _, server in ipairs({ "lua_ls", "bashls", "jsonls", "pyright", "yamlls" }) do
+      for _, server in ipairs({ "lua_ls", "bashls", "jsonls", "ruff", "ty", "yamlls" }) do
         vim.lsp.enable(server)
       end
     end,
   },
   {
     "hrsh7th/nvim-cmp",
-    event = "InsertEnter",
+    event = { "InsertEnter", "CmdlineEnter" },
     dependencies = {
       "hrsh7th/cmp-nvim-lsp",
       "hrsh7th/cmp-buffer",
@@ -327,6 +467,11 @@ return {
         luasnip_loader.lazy_load()
       end
 
+      local cmp_autopairs = safe_require("nvim-autopairs.completion.cmp")
+      if cmp_autopairs then
+        cmp.event:on("confirm_done", cmp_autopairs.on_confirm_done())
+      end
+
       cmp.setup({
         snippet = {
           expand = function(args)
@@ -338,6 +483,20 @@ return {
           ["<CR>"] = cmp.mapping.confirm({ select = true }),
           ["<C-n>"] = cmp.mapping.select_next_item(),
           ["<C-p>"] = cmp.mapping.select_prev_item(),
+          ["<Tab>"] = cmp.mapping(function(fallback)
+            if luasnip.expand_or_locally_jumpable() then
+              luasnip.expand_or_jump()
+            else
+              fallback()
+            end
+          end, { "i", "s" }),
+          ["<S-Tab>"] = cmp.mapping(function(fallback)
+            if luasnip.locally_jumpable(-1) then
+              luasnip.jump(-1)
+            else
+              fallback()
+            end
+          end, { "i", "s" }),
         }),
         sources = cmp.config.sources({
           { name = "nvim_lsp" },
@@ -364,16 +523,30 @@ return {
   {
     "stevearc/conform.nvim",
     event = { "BufWritePre" },
+    cmd = "ConformInfo",
+    keys = {
+      {
+        "<leader>cf",
+        function()
+          require("conform").format({ async = true, lsp_format = "fallback" })
+        end,
+        mode = { "n", "v" },
+        desc = "Format buffer",
+      },
+    },
     config = function()
       local conform = safe_require("conform")
       if not conform then
         return
       end
       conform.setup({
-        format_on_save = { lsp_fallback = true },
+        format_on_save = {
+          timeout_ms = 2000,
+          lsp_format = "fallback",
+        },
         formatters_by_ft = {
           lua = { "stylua" },
-          python = { "ruff_format" },
+          python = { "ruff_organize_imports", "ruff_format" },
           sh = { "shfmt" },
           json = { "prettier" },
           yaml = { "prettier" },

@@ -431,7 +431,7 @@ local function render_lines(width)
   local timestamp = os.date("%Y-%m-%d %H:%M")
   local git_line = git_status_line(root)
   local git_log = git_log_lines(root)
-  local stats = workspace_stats_lines(root)
+  local stats = git_line and workspace_stats_lines(root) or {}
   local readme = readme_preview_lines(root)
 
   local lines = {}

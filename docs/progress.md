@@ -1,5 +1,38 @@
 # Progress Log
 
+## 2026-12-15 (Neovim 0.13 + config fixes)
+- Upgraded Neovim from `0.12.4` to `0.13.0` on this host (`/opt/nvim-0.13.0`,
+  linked into `/usr/local/bin/nvim` and `~/.local/bin/nvim`) and bumped
+  `neovim_version` in `ansible/roles/dev-tools/defaults/main.yaml`.
+- Fixed silent plugin breakages in `dotfiles/nvim/`:
+  - Migrated `nvim-treesitter` from the removed `nvim-treesitter.configs` API to
+    the `main`-branch API (`lazy = false`, `vim.treesitter.start()` on `FileType`),
+    and added `mason-tool-installer.nvim` (`tree-sitter-cli`, `stylua`, `ruff`,
+    `shfmt`, `prettier`) so parsers and `conform.nvim` formatters are installed.
+  - Added lazy triggers for `lualine.nvim` (`VeryLazy`) and `gitsigns.nvim`
+    (`BufReadPre`/`BufNewFile`, with hunk keymaps), and dropped `Comment.nvim`
+    in favour of built-in `gc`/`gcc`.
+  - Fixed `TrimTrailingWhitespace` to guard `modifiable`/`readonly`/`buftype`,
+    skip `markdown`/`diff`, and preserve cursor + search register.
+  - Added built-in OSC 52 clipboard fallback over SSH (`options.lua`) and
+    enabled `set-clipboard on` + `allow-passthrough on` in `dotfiles/tmux/tmux.conf`.
+  - Cleaned up deprecations (`vim.loop` → `vim.uv`, dropped deprecated `[d`/`]d`,
+    stopped shadowing built-in `gr*` LSP defaults), moved LSP keymaps to
+    `LspAttach`, added `ruff` LSP, wired `nvim-cmp` cmdline + `nvim-autopairs` +
+    LuaSnip `<Tab>`, scoped homepage `rg --files` to git repos, and added
+    `telescope-fzf-native.nvim`, `flash.nvim`, `mini.surround`, and `which-key`
+    group labels.
+  - Replaced `pyright` with Astral's `ty` LSP (via Mason, with `pyright` excluded
+    from `mason-lspconfig` auto-enable) alongside `ruff`, added
+    `ruff_organize_imports` before `ruff_format` in `conform.nvim`, and mapped
+    `.run`/`.arch` config files to `python`.
+- Verified locally: `nvim --version` (`v0.13.0`), ~37ms headless startup,
+  Treesitter highlighting + LSP (`lua_ls`, `ty`, `ruff`) active, `textDocument/definition`
+  resolving `.venv`, editable packages, and multi-venv workspaces, `.run` files
+  getting `python` filetype + Treesitter + `ty`/`ruff`, and `:checkhealth` clean
+  across `conform`, `nvim-treesitter`, `telescope`, and `which-key`. Not verified:
+  interactive TTY rendering / Ghostty OSC 52 copy-paste end-to-end.
+
 ## 2026-11-18
 - Added a Tailscale-served share on the cloud dev VM: one root, one folder per project, auto-generated index page.
   `scripts/share` (installed as `~/bin/share` on the VM) manages projects, live apps (own HTTPS port) and the index;
@@ -11,6 +44,38 @@
   for apps with absolute asset paths (trainjob). PR tracker moved to `/pr-tracker/` after making its `fetch` calls relative; no restart needed.
 - Not verified: behaviour after a VM reboot (relies on `tailscale serve --bg` persistence and the tmux sessions).
 
+## 2026-10-16 (fixes)
+- Moved the work-only `cpu-quotas` helper to `~/.config/zsh/local/60-cpu-quotas.zsh`;
+  reverted `60-qol.zsh`.
+- Gitconfig: removed work `[user]` + `credential.helper=store`; delta-optional
+  pager; no hard-coded editor; `~/.gitconfig` is now an include stub (migrated
+  on this VM); deleted `setup.py::ensure_git_pagers`.
+- Added `dotfiles/manifest.sh` consumed by install/verify/uninstall.
+- Ansible correctness: apt refresh after new repos, docker `user`, arch maps,
+  pinned Neovim 0.12.4 in `/opt/nvim-<ver>`, idempotent prime/i386/cctk,
+  GNOME ordering/universe/DBUS, NVIDIA Container Toolkit.
+- CI was red on main (shellcheck in aliases/tmux); fixed and widened checks.
+- Verified locally: shellcheck 0.9.0 clean, `zsh -n`, all playbook syntax
+  checks, dotfiles round-trip in temp HOMEs, pager fallback in a PTY, new Jinja
+  expressions via a non-become play. Not run: any playbook against a real host.
+
+## 2026-10-16
+- Full-repo audit (no code changes). Verified: all playbooks pass
+  `--syntax-check`, all zsh files pass `zsh -n`, warm shell start ≈ 52ms,
+  missing pager is fatal for interactive git. Flagged uncommitted work-only
+  content (identity, `credential.helper=store`, Kueue helper) in a public repo.
+
+## 2026-07-23 (later)
+- Forwarded bash aliases into zsh: the `exec zsh` handoff inherits only exported
+  env, so aliases tooling appends to `~/.bashrc` (e.g. `kjobs`) were dropped.
+  `90-local.zsh` now runs `bash -ic 'alias -p'` (piped stdout keeps the `[ -t 1 ]`
+  handoff guard from re-firing), caches it under `~/.cache/zsh/` keyed on
+  `~/.bashrc`/`~/.bash_aliases` mtime, and sources it before repo/user aliases.
+  Gated on the handoff marker so it only runs on bash→zsh VMs.
+- Cleaned auto-installer pollution of tracked dotfiles: dropped the appended
+  `alias kjobs`/`export PATH` from `dotfiles/zsh/zshrc` and the
+  `url.insteadOf` rewrite from `dotfiles/git/gitconfig`; moved the rewrite into
+  `~/.gitconfig.local` (already `[include]`d) where machine-local git config belongs.
 ## 2026-07-23
 - Added a Zsh terminfo guard: fall back to `xterm-256color` when the current
   `$TERM` has no terminfo entry, fixing duplicated input under Ghostty (whose
